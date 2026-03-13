@@ -1,0 +1,333 @@
+
+============================================================
+SECTION 1: KSU Source File Inventory
+============================================================
+  allowlist.c
+  allowlist.h
+  apk_sign.c
+  apk_sign.h
+  app_profile.c
+  app_profile.h
+  arch.h
+  compat.h
+  extras.c
+  feature.c
+  feature.h
+  file_wrapper.c
+  file_wrapper.h
+  kernel_umount.c
+  kernel_umount.h
+  klog.h
+  ksu.c
+  ksu.h
+  ksud.c
+  ksud.h
+  manager.h
+  pkg_observer.c
+  seccomp_cache.c
+  seccomp_cache.h
+  selinux/rules.c
+  selinux/selinux.c
+  selinux/selinux.h
+  selinux/sepolicy.c
+  selinux/sepolicy.h
+  setuid_hook.c
+  setuid_hook.h
+  su_mount_ns.c
+  su_mount_ns.h
+  sucompat.c
+  sucompat.h
+  supercalls.c
+  supercalls.h
+  syscall_hook_manager.c
+  syscall_hook_manager.h
+  throne_tracker.c
+  throne_tracker.h
+  tiny_sulog.c
+  tools/check_symbol.c
+  util.c
+  util.h
+
+============================================================
+SECTION 2: compat.h Coverage
+============================================================
+  [OK] allowlist.c: uses ['TWA_RESUME'] → compat.h included
+  [OK] kernel_umount.c: uses ['TWA_RESUME'] → compat.h included
+  [OK] ksud.c: uses ['strncpy_from_user_nofault', 'TWA_RESUME'] → compat.h included
+  [OK] setuid_hook.c: uses ['TWA_RESUME'] → compat.h included
+  [OK] su_mount_ns.c: uses ['TWA_RESUME', 'path_mount'] → compat.h included
+  [OK] sucompat.c: uses ['strncpy_from_user_nofault'] → compat.h included
+  [OK] supercalls.c: uses ['TWA_RESUME'] → compat.h included
+  [OK] syscall_hook_manager.c: uses ['strncpy_from_user_nofault'] → compat.h included
+  [OK] util.c: uses ['mmap_read_trylock', 'mmap_read_unlock'] → compat.h included
+
+============================================================
+SECTION 3: linux/pgtable.h references (invalid in 4.19)
+============================================================
+  [OK] No linux/pgtable.h references found
+
+============================================================
+SECTION 4: seccomp_cache.c version guard
+============================================================
+  [OK] seccomp_cache.c: wrapped in >= 5.13 guard
+  [OK] seccomp_cache.c: stub functions present for < 5.13
+
+============================================================
+SECTION 5: su_mount_ns.c path_mount guard
+============================================================
+  [OK] su_mount_ns.c: includes compat.h
+  [OK] su_mount_ns.c: extern path_mount properly guarded by >= 5.9
+
+============================================================
+SECTION 6: do_mount availability (used by path_mount compat)
+============================================================
+  [WARN] fs/namespace.c: do_mount defined but NOT exported — will link-fail if called from KSU built-in
+  [WARN] linux/mount.h: do_mount NOT declared
+
+============================================================
+SECTION 7: task_work_add signature in 4.19
+============================================================
+  task_work.h: int task_work_add(struct task_struct *task, struct callback_head *twork, bool);
+  [OK] task_work.h: uses bool/int (4.19 style) → TWA_RESUME=true works
+
+============================================================
+SECTION 8: SELinux sepolicy vs 4.19 kernel policydb
+============================================================
+  KSU selinux files: ['rules.c', 'selinux.c', 'selinux.h', 'sepolicy.c', 'sepolicy.h']
+  [OK] Loaded kernel policydb.h (10450 bytes)
+
+  Checking policydb struct fields:
+    [OK] symtab: used by KSU, EXISTS in 4.19 policydb.h
+    [OK] filename_trans: used by KSU, EXISTS in 4.19 policydb.h
+    [FAIL] filename_trans_count: used by KSU but NOT in 4.19 policydb.h
+      sepolicy.c:543: db->compat_filename_trans_count++;
+    [FAIL] compat_filename_trans_count: used by KSU but NOT in 4.19 policydb.h
+      sepolicy.c:543: db->compat_filename_trans_count++;
+    [OK] type_val_to_struct: used by KSU, EXISTS in 4.19 policydb.h
+    [OK] te_avtab: used by KSU, EXISTS in 4.19 policydb.h
+    te_cond_avtab: not used by KSU — skip
+    role_allow: not used by KSU — skip
+    class_val_to_struct: not used by KSU — skip
+    perm_val_to_name: not used by KSU — skip
+
+  Checking selinux_state struct:
+    [OK] security.h: selinux_state present
+    [OK] security.h: enforcing present
+    [WARN] security.h: selinux_enforcing NOT found
+    [OK] ss/sidtab.h: exists in kernel
+    [OK] ss/symtab.h: exists in kernel
+    [OK] ss/context.h: exists in kernel
+    [OK] ss/avtab.h: exists in kernel
+
+  Selinux file include analysis:
+    [OK] rules.c → #include <linux/uaccess.h>
+    [OK] rules.c → #include <linux/types.h>
+    [OK] rules.c → #include <linux/version.h>
+    [OK] rules.c → #include "ss/services.h"
+    [OK] rules.c → #include <linux/lsm_audit.h>
+    [OK] selinux.c → #include <linux/cred.h>
+    [OK] selinux.c → #include <linux/sched.h>
+    [OK] selinux.c → #include <linux/version.h>
+    [OK] selinux.h → #include <linux/types.h>
+    [OK] selinux.h → #include <linux/version.h>
+    [OK] selinux.h → #include <linux/cred.h>
+    [OK] sepolicy.c → #include <linux/gfp.h>
+    [OK] sepolicy.c → #include <linux/printk.h>
+    [OK] sepolicy.c → #include <linux/slab.h>
+    [OK] sepolicy.c → #include <linux/version.h>
+    [OK] sepolicy.c → #include "ss/symtab.h"
+    [OK] sepolicy.h → #include <linux/types.h>
+    [OK] sepolicy.h → #include "ss/policydb.h"
+
+============================================================
+SECTION 9: defconfig required configs
+============================================================
+  [OK] CONFIG_KSU
+  [OK] CONFIG_KPROBES
+  [OK] CONFIG_KRETPROBES
+  [OK] CONFIG_PERF_EVENTS
+  [OK] CONFIG_FTRACE
+  [OK] CONFIG_FUNCTION_TRACER
+  [OK] CONFIG_DYNAMIC_FTRACE
+  [OK] CONFIG_FTRACE_SYSCALLS
+  [OK] CONFIG_MODULES
+  [WARN] CONFIG_KALLSYMS not in defconfig (may rely on Kconfig default/select)
+  [OK] HAVE_SYSCALL_TRACEPOINTS: auto-selected by arm64 Kconfig
+
+============================================================
+SECTION 10: Kbuild file
+============================================================
+  Kbuild content:
+    kernelsu-objs := ksu.o
+    kernelsu-objs += allowlist.o
+    kernelsu-objs += app_profile.o
+    kernelsu-objs += apk_sign.o
+    kernelsu-objs += sucompat.o
+    kernelsu-objs += syscall_hook_manager.o
+    kernelsu-objs += throne_tracker.o
+    kernelsu-objs += pkg_observer.o
+    kernelsu-objs += setuid_hook.o
+    kernelsu-objs += kernel_umount.o
+    kernelsu-objs += supercalls.o
+    kernelsu-objs += su_mount_ns.o
+    kernelsu-objs += feature.o
+    kernelsu-objs += ksud.o
+    kernelsu-objs += seccomp_cache.o
+    kernelsu-objs += file_wrapper.o
+    kernelsu-objs += util.o
+    kernelsu-objs += extras.o
+    
+    kernelsu-objs += selinux/selinux.o
+    kernelsu-objs += selinux/sepolicy.o
+    kernelsu-objs += selinux/rules.o
+    ccflags-y += -I$(srctree)/security/selinux -I$(srctree)/security/selinux/include
+    ccflags-y += -I$(objtree)/security/selinux -include $(srctree)/include/uapi/asm-generic/errno.h
+    
+    obj-$(CONFIG_KSU) += kernelsu.o
+    
+    LPATH := /usr/bin/env PATH="$$PATH":/usr/bin:/usr/local/bin
+    MDIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+    
+    # Check if this is a git repository
+    # Try to detect Git repo intelligently
+    GIT_ROOT := $(shell cd $(MDIR) && $(LPATH) git rev-parse --show-toplevel 2>/dev/null)
+    ifneq ($(GIT_ROOT),)
+    KERNEL_GIT_ROOT := $(shell cd $(srctree) && $(LPATH) git rev-parse --show-toplevel 2>/dev/null)
+    ifneq ($(GIT_ROOT),$(KERNEL_GIT_ROOT))
+    # Only set version if it's a different repo from kernel
+    $(shell cd $(GIT_ROOT) && [ -f .git/shallow ] && $(LPATH) git fetch --unshallow 2>/dev/null || true)
+    KSU_GIT_VERSION := $(shell cd $(GIT_ROOT) && $(LPATH) git rev-list --count HEAD 2>/dev/null)
+    KSU_GIT_TAG := $(shell cd $(GIT_ROOT) && $(LPATH) git describe --tags --abbrev=0 2>/dev/null)
+    KSU_GIT_VERSION_VALID := 1
+    $(info -- KernelSU-Next Git repo detected at: $(GIT_ROOT))
+    endif
+    endif
+    
+    # Calculate version if git version is available
+    ifdef KSU_GIT_VERSION_VALID
+    # ksu_version: major * 30000 + git version for historical reasons
+    $(eval KSU_VERSION=$(shell expr 30000 + $(KSU_GIT_VERSION)))
+    $(info -- KernelSU-Next version: $(KSU_VERSION))
+    ccflags-y += -DKSU_VERSION=$(KSU_VERSION)
+    else
+    # If there is no .git directory, use default version
+    $(warning "KSU_GIT_VERSION not defined! It is better to make KernelSU-Next a git repository!")
+    KSU_VERSION_FALLBACK := 1
+    $(info -- KernelSU-Next version fallback: $(KSU_VERSION_FALLBACK))
+    ccflags-y += -DKSU_VERSION=$(KSU_VERSION_FALLBACK)
+    endif
+    
+    ifdef KSU_GIT_VERSION_VALID
+    $(eval KSU_VERSION_TAG=$(KSU_GIT_TAG))
+    $(info -- KernelSU-Next tag: $(KSU_VERSION_TAG))
+    ccflags-y += -DKSU_VERSION_TAG=\"$(KSU_VERSION_TAG)\"
+    else
+    $(warning "KSU_VERSION_TAG not defined! It is better to make KernelSU-Next a git submodule!")
+    KSU_VERSION_TAG_FALLBACK := v0.0.1
+    $(info -- KernelSU-Next tag fallback: $(KSU_VERSION_TAG_FALLBACK))
+    ccflags-y += -DKSU_VERSION_TAG=\"$(KSU_VERSION_TAG_FALLBACK)\"
+    endif
+    
+    ifndef KSU_NEXT_MANAGER_SIZE
+    KSU_NEXT_MANAGER_SIZE := 0x3e6
+    endif
+    
+    ifndef KSU_NEXT_MANAGER_HASH
+    KSU_NEXT_MANAGER_HASH := 79e590113c4c4c0c222978e413a5faa801666957b1212a328e46c00c69821bf7
+    endif
+    
+    ifdef KSU_MANAGER_PACKAGE
+    ccflags-y += -DKSU_MANAGER_PACKAGE=\"$(KSU_MANAGER_PACKAGE)\"
+    $(info -- KernelSU-Next Manager package name: $(KSU_MANAGER_PACKAGE))
+    endif
+    
+    $(info -- KernelSU-Next Manager signature size: $(KSU_NEXT_MANAGER_SIZE))
+    $(info -- KernelSU-Next Manager signature hash: $(KSU_NEXT_MANAGER_HASH))
+    
+    ccflags-y += -DEXPECTED_MANAGER_SIZE=$(KSU_NEXT_MANAGER_SIZE)
+    ccflags-y += -DEXPECTED_MANAGER_HASH=\"$(KSU_NEXT_MANAGER_HASH)\"
+    
+    ccflags-y += -Wno-strict-prototypes -Wno-int-conversion -Wno-gcc-compat -Wno-missing-prototypes
+    ccflags-y += -Wno-declaration-after-statement -Wno-unused-function -Wno-unused-variable
+    
+    # Keep a new line here!! Because someone may append config
+  [OK] ksu.c exists
+  [OK] allowlist.c exists
+  [OK] app_profile.c exists
+  [OK] apk_sign.c exists
+  [OK] sucompat.c exists
+  [OK] syscall_hook_manager.c exists
+  [OK] throne_tracker.c exists
+  [OK] pkg_observer.c exists
+  [OK] setuid_hook.c exists
+  [OK] kernel_umount.c exists
+  [OK] supercalls.c exists
+  [OK] su_mount_ns.c exists
+  [OK] feature.c exists
+  [OK] ksud.c exists
+  [OK] seccomp_cache.c exists
+  [OK] file_wrapper.c exists
+  [OK] util.c exists
+  [OK] extras.c exists
+  [OK] selinux/selinux.c exists
+  [OK] selinux/sepolicy.c exists
+  [OK] selinux/rules.c exists
+  [FAIL] kernelsu.c NOT FOUND (in Kbuild)
+
+============================================================
+SECTION 11: drivers/ Makefile+Kconfig wiring
+============================================================
+  [OK] drivers/Makefile: kernelsu entry present
+    obj-$(CONFIG_KSU)		+= kernelsu/
+  [OK] drivers/Kconfig: kernelsu source present
+
+============================================================
+SECTION 12: KSU Kconfig
+============================================================
+  Kconfig content:
+    menu "KernelSU"
+    
+    config KSU
+    	tristate "KernelSU function support"
+    	default y
+    	help
+    	  Enable kernel-level root privileges on Android System.
+    	  Uses syscall tracepoints for kernel hooking (no KPROBES required).
+    	  To compile as a module, choose M here: the
+    	  module will be called kernelsu.
+    
+    config KSU_DEBUG
+    	bool "KernelSU debug mode"
+    	depends on KSU
+    	default n
+    	help
+    	  Enable KernelSU debug mode.
+    
+    endmenu
+  [OK] Kconfig: no hard KPROBES dependency
+
+============================================================
+SECTION 13: strncpy_from_unsafe_user (4.19 name for user_nofault)
+============================================================
+  [OK] Found strncpy_from_unsafe_user in uaccess.h
+
+======================================================================
+FINAL SUMMARY
+======================================================================
+
+  Total OK:      63
+  Total WARN:    4
+  Total FAIL:    3
+
+--- FAILURES (must fix before build) ---
+  [FAIL] policydb.filename_trans_count: MISSING from 4.19 — will cause compile error
+  [FAIL] policydb.compat_filename_trans_count: MISSING from 4.19 — will cause compile error
+  [FAIL] Kbuild: kernelsu.c missing
+
+--- WARNINGS (review needed) ---
+  [WARN] do_mount: defined but not EXPORT_SYMBOL — may cause link error for su_mount_ns
+  [WARN] linux/mount.h: do_mount not declared (may be in fs.h or private)
+  [WARN] security.h: selinux_enforcing not found
+  [WARN] defconfig: CONFIG_KALLSYMS not explicit
+
+  >>> VERDICT: 3 ISSUE(S) MUST BE FIXED FIRST <<<
